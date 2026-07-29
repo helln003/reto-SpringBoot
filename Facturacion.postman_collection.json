@@ -1,0 +1,99 @@
+{
+  "info": {
+    "name": "Reto Facturacion - Spring Avanzado",
+    "description": "Coleccion para probar los endpoints del reto: autenticar, v1 y v2 (asincrono).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "token", "value": "" },
+    { "key": "idFactura", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Autenticar (obtener token)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// Guarda el token devuelto en la variable de coleccion {{token}}",
+              "pm.collectionVariables.set('token', pm.response.text());",
+              "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" } ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"usuario\": \"developer\",\n  \"contraseña\": \"12345\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/autenticar", "host": ["{{baseUrl}}"], "path": ["autenticar"] }
+      }
+    },
+    {
+      "name": "2. Health (sin token)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/actuator/health", "host": ["{{baseUrl}}"], "path": ["actuator", "health"] }
+      }
+    },
+    {
+      "name": "3. V1 - Crear factura (sincrono)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cliente\": \"egarza\",\n  \"direccionCliente\": {\n    \"pais\": \"MX\",\n    \"estado\": \"NUEVO LEON\",\n    \"municipio\": \"MONTERREY\",\n    \"ciudad\": \"MONTERREY\",\n    \"calle\": \"Eugenio Garza Sada\",\n    \"numero\": \"2501 Sur\",\n    \"telefono\": \"81 8358 2000\",\n    \"codigoPostal\": \"64700\"\n  },\n  \"articulos\": [\n    { \"producto\": \"PANTALON\", \"cantidad\": 2, \"precioUnitario\": 4.55 },\n    { \"producto\": \"CAMISA\", \"cantidad\": 3, \"precioUnitario\": 7.88 }\n  ]\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/v1/factura", "host": ["{{baseUrl}}"], "path": ["v1", "factura"] }
+      }
+    },
+    {
+      "name": "4. V2 - Iniciar factura (asincrono)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 202 Accepted', function () { pm.response.to.have.status(202); });",
+              "// Extrae el id del header Location: /v2/factura/{id}",
+              "var loc = pm.response.headers.get('Location');",
+              "if (loc) { pm.collectionVariables.set('idFactura', loc.split('/').pop()); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cliente\": \"egarza\",\n  \"direccionCliente\": {\n    \"pais\": \"MX\",\n    \"estado\": \"NUEVO LEON\",\n    \"municipio\": \"MONTERREY\",\n    \"ciudad\": \"MONTERREY\",\n    \"calle\": \"Eugenio Garza Sada\",\n    \"numero\": \"2501 Sur\",\n    \"telefono\": \"81 8358 2000\",\n    \"codigoPostal\": \"64700\"\n  },\n  \"articulos\": [\n    { \"producto\": \"PANTALON\", \"cantidad\": 2, \"precioUnitario\": 4.55 },\n    { \"producto\": \"CAMISA\", \"cantidad\": 3, \"precioUnitario\": 7.88 }\n  ]\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/v2/factura", "host": ["{{baseUrl}}"], "path": ["v2", "factura"] }
+      }
+    },
+    {
+      "name": "5. V2 - Consultar factura (200/204/404)",
+      "request": {
+        "method": "GET",
+        "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ],
+        "url": { "raw": "{{baseUrl}}/v2/factura/{{idFactura}}", "host": ["{{baseUrl}}"], "path": ["v2", "factura", "{{idFactura}}"] }
+      }
+    }
+  ]
+}
